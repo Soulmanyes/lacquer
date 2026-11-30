@@ -13,7 +13,8 @@ or revert.
   near 0, screen shaders, tiny cursors or fonts, heavy blur) start a 15 s timer and revert unless
   you keep them.
 - **Themes.** A whole look is one TOML file made of sections. Save, apply and delete themes; every
-  kept look also gets an automatic snapshot you can restore.
+  kept look also gets an automatic snapshot you can restore. A snapshot restore leaves the
+  wallpaper alone, so a wallpaper picked in Noctalia is never swapped back to an older one.
 - **CLI and window.** The GTK window (`lacquer gui`) is a front-end over the same core as the CLI,
   and every command has `--json` output for scripts.
 

@@ -62,6 +62,10 @@ class Wallpaper(ConfigModule):
 				live[key] = msg("wallpaper-get", *key.split(".")[1:])
 		return live if keys is None else {k: live[k] for k in keys if k in live}
 
+	def followed(self):
+		# Noctalia's own wallpaper picker sets the images and the fill mode.
+		return list(self.schema())
+
 	def snapshot_keys(self, changes):
 		# Writing `default` changes every monitor, so remember them all.
 		images = self._images() if any(k not in DRAWING for k in changes) else []

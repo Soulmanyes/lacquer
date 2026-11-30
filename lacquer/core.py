@@ -106,7 +106,28 @@ def _store(theme, name, section):
 		theme.pop(name, None)
 
 
+def _follow_live(theme):
+	"""Brings each saved key that another program also changes
+	(`Module.followed()`) up to its live value, so the saved look holds what
+	is on screen. Only keys already saved: an unset key stays unset. Skipped
+	for a module whose preview is still running."""
+	running = state.load()["modules"]
+	for name, module in modules().items():
+		followed = set(module.followed())
+		if not followed or name in running:
+			continue
+		section = _saved(theme, module)
+		keys = [k for k in section if k in followed]
+		if not keys:
+			continue
+		live = module.read(keys)
+		section.update({k: v for k, v in live.items() if v is not None})
+		_store(theme, name, section)
+	return theme
+
+
 def _write_current(theme):
+	_follow_live(theme)
 	paths.atomic_write(paths.CURRENT, tomlio.dumps(theme))
 	os.makedirs(paths.SNAPSHOTS, exist_ok=True)
 	shutil.copy2(paths.CURRENT, os.path.join(paths.SNAPSHOTS, time.strftime("%Y%m%d-%H%M%S") + ".toml"))
@@ -312,13 +333,26 @@ def crop(output, box=None, image=None, keep_now=False, timeout=DEFAULT_TIMEOUT):
 	return set_values([(f"wallpaper.monitors.{output}", path)], keep_now, timeout)
 
 
-def apply(theme_name, keep_now=False, timeout=DEFAULT_TIMEOUT):
+def _leave_followed(theme):
+	"""Drops the keys another program also changes (`Module.followed()`)
+	from a theme file's sections, so applying it leaves them as they are."""
+	for name, module in modules().items():
+		followed = set(module.followed())
+		if followed and name in theme:
+			_store(theme, name, {k: v for k, v in flatten(module, theme[name]).items() if k not in followed})
+	return theme
+
+
+def apply(theme_name, keep_now=False, timeout=DEFAULT_TIMEOUT, leave_followed=False):
 	"""Previews a whole theme file. Each section it has replaces that section;
-	sections it lacks are left alone."""
+	sections it lacks are left alone. leave_followed: keys another program
+	also changes are not applied (a snapshot restore)."""
 	path = theme_name if os.path.isfile(theme_name) else os.path.join(paths.THEMES, f"{theme_name}.toml")
 	if not os.path.isfile(path):
 		raise LacquerError(f"no theme '{theme_name}' (looked for {path})")
 	theme = tomlio.load(path)
+	if leave_followed:
+		_leave_followed(theme)
 	changes = {}
 	for name, module in modules().items():
 		if name in theme:
@@ -448,7 +482,7 @@ def theme_save(name):
 	if not os.path.isfile(paths.CURRENT):
 		raise LacquerError("nothing kept yet, so there is no look to save")
 	os.makedirs(paths.THEMES, exist_ok=True)
-	shutil.copy2(paths.CURRENT, path)
+	paths.atomic_write(path, tomlio.dumps(_follow_live(tomlio.load(paths.CURRENT))))
 	return {"saved": path}
 
 
@@ -469,7 +503,9 @@ def snapshot_restore(name, keep_now=False):
 	path = os.path.join(paths.SNAPSHOTS, f"{name}.toml")
 	if not os.path.isfile(path):
 		raise LacquerError(f"no snapshot '{name}'")
-	return apply(path, keep_now)
+	# What another program also changes (the wallpaper picked in Noctalia)
+	# stays as it is now: an old snapshot must not bring back an old copy.
+	return apply(path, keep_now, leave_followed=True)
 
 
 # -- setup --

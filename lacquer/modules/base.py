@@ -76,6 +76,14 @@ class Module:
 		Only called with no preview running. Returns a list of what it did."""
 		return []
 
+	def followed(self):
+		"""Keys that another program's own UI also changes (Noctalia's
+		wallpaper picker). For these the live value is the truth: Lacquer
+		saves the live value whenever it saves the look or a theme, and a
+		snapshot restore leaves them as they are, so an older saved copy
+		never undoes a change made there."""
+		return []
+
 	def owns(self):
 		"""What this module is the one writer of in other programs' config,
 		for tools that edit the same config (hypr-dashboard reads it through

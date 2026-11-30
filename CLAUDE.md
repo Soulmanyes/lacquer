@@ -100,6 +100,10 @@ Rules:
 - `lacquer apply <theme>` previews a whole theme; a section in the theme
   replaces that whole section. `lacquer theme save <name>` stores the kept look, `lacquer theme delete <name>` removes a theme.
   Every keep also writes a snapshot (`lacquer snapshot list|restore`).
+- Keys another program's own UI also sets (`Module.followed()`; today the
+  whole `wallpaper` section, which Noctalia's picker changes) follow the
+  live value: saving the look or a theme stores what is on screen, and a
+  snapshot restore leaves them alone. A theme apply still sets them.
 
 ## Code
 
