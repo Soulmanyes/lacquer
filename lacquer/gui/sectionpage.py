@@ -47,7 +47,7 @@ class SectionPage(Adw.PreferencesPage):
 		that does nothing in the current state. None = always shown. `text`
 		is what the search finds it by, next to the group's title."""
 		group.add(widget)
-		self._items.append((group, widget, applies, search.fold(f"{group.get_title()} {text}")))
+		self._items.append((group, widget, applies, search.index(f"{group.get_title()} {text}")))
 
 	def add_row(self, group, key, applies=None, row=None):
 		"""Adds the row for a key (made from the schema unless given). Without

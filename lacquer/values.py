@@ -7,6 +7,7 @@ Theme file formats:
   vec2      [x, y]
 """
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 
@@ -56,6 +57,12 @@ def _color(key, value):
 def _number(key, value, kinds, word):
 	if isinstance(value, bool) or not isinstance(value, kinds):
 		raise Invalid(f"{key.name}: needs {word}, got {value!r}")
+	if not math.isfinite(value):
+		raise Invalid(f"{key.name}: needs {word}, got {value!r}")
+	return _range(key, value)
+
+
+def _range(key, value):
 	if key.min is not None and value < key.min:
 		raise Invalid(f"{key.name}: {value} is below the minimum {key.min}")
 	if key.max is not None and value > key.max:
@@ -66,7 +73,7 @@ def _number(key, value, kinds, word):
 def _whole(key, value, what):
 	if isinstance(value, bool) or not isinstance(value, int) or value < 0:
 		raise Invalid(f"{key.name}: {what} must be a whole number of 0 or more, got {value!r}")
-	return value
+	return _range(key, value)
 
 
 def normalize(key, value):
@@ -81,7 +88,10 @@ def normalize(key, value):
 			if value not in key.choices:
 				raise Invalid(f"{key.name}: pick one of {', '.join(key.choices)}")
 			return key.choices[value]
-		return _number(key, value, int, "a whole number")
+		value = _number(key, value, int, "a whole number")
+		if key.choices and value not in key.choices.values():
+			raise Invalid(f"{key.name}: pick one of {', '.join(key.choices)}")
+		return value
 	if t == "float":
 		return float(_number(key, value, (int, float), "a number"))
 	if t == "str":
@@ -110,7 +120,9 @@ def normalize(key, value):
 			return sides["top"] if len(set(sides.values())) == 1 else sides
 		return _whole(key, value, "gap")
 	if t == "vec2":
-		if not isinstance(value, list) or len(value) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in value):
+		if not isinstance(value, list) or len(value) != 2 or any(
+			isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) for v in value
+		):
 			raise Invalid(f"{key.name}: needs [x, y], got {value!r}")
 		return value
 	raise Invalid(f"{key.name}: unknown type {t}")

@@ -8,11 +8,25 @@ import re
 from gi.repository import Gtk
 
 SPLIT = re.compile(r"[\s_.›]+")
+# Words people search for that the settings do not use: a setting whose text
+# has a word starting with the key is also found by the words after it.
+ALSO = {
+	"opacity": "transparency transparent translucent see through alpha",
+	"translucent": "transparency transparent opacity see through",
+	"transparency": "transparent translucent opacity see through",
+}
 
 
 def fold(text):
 	"""Text in the form the search compares: lower case, `_` and `.` as spaces."""
 	return " ".join(SPLIT.split(text.lower())).strip()
+
+
+def index(text):
+	"""fold(text) plus the ALSO words it earns: what a setting is found by."""
+	text = fold(text)
+	extra = [also for word, also in ALSO.items() if matches([word], text)]
+	return " ".join([text, *extra])
 
 
 def matches(words, text):

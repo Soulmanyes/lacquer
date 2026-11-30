@@ -4,8 +4,9 @@ Lacquer is the owner's desktop look customiser (Hyprland, Noctalia, GTK/Qt,
 cursor and fonts). `PLAN.md` is the spec: read it before
 adding a phase.
 
-Sections: `windows`, `motion` (Hyprland), `bar`, `shell`, `palette`, `wallpaper`
-(Noctalia), `toolkit`, `cursor`, `fonts` (GTK/Qt). `lacquer status` lists the
+Sections: `windows`, `motion` (Hyprland), `bar`, `shell`, `dock`,
+`notification`, `osd`, `lockscreen`, `palette`, `wallpaper` (Noctalia),
+`toolkit`, `cursor`, `fonts` (GTK/Qt). `lacquer status` lists the
 ones that are usable right now.
 
 ## Changing the owner's look: use the CLI, not the config files
@@ -110,7 +111,9 @@ Rules:
   `gui/pages/palette.py`). The header search (`gui/search.py`) filters every
   page that has `filter(words)` and also finds hidden settings. A new value
   type is one class in `gui/rows.py` (`BY_TYPE`); a picker for a `Key.hint`
-  (`image`, `font`) is one class in `BY_HINT`; a page that needs more than
+  (`image`, `font`, `family`, `role`) is one class in `BY_HINT`. A text
+  setting with a fixed set of values gets `choices` (a dropdown), never a
+  plain text box; a page that needs more than
   the generic one is one file in `gui/pages/` (see its `__init__.py`). Every
   core call from the window goes through `gui/worker.py` (one thread), except
   `core.status()` in the one-second poll.
@@ -121,7 +124,14 @@ Rules:
   `persistent.Persistent`: fill in `read()` and `write()`, it does
   preview/keep/revert with the old values in `$XDG_RUNTIME_DIR/lacquer/old/`.
   A Noctalia config table is a `noctalia.ConfigModule` with `table` and
-  `wanted(key)` (see `modules/shell.py`, 20 lines).
+  `wanted(key)` (see `modules/shell.py`, 20 lines). Its `choices` and
+  `hints` give dropdowns and pickers (by whole key or last part); keys with
+  `choices` refuse other values. Color settings (`COLOR_SETTINGS`) get the
+  `role` picker: a role from `noctalia.ROLES` or `#RRGGBB`.
+- Every preview is read back (`Module.check()`, the same check as
+  hypr-dashboard's `verify_options`); a value the target clamped or dropped
+  reverts the whole preview. Values are checked in `values.normalize()`
+  (finite, min/max per side, int choices) before anything runs.
 - A key that lands in several programs' settings (gsettings, `qt6ct.conf`) is
   a `places.Placed` module: fill in `read()`, `write()` and `touched()` (the
   place names a change can alter); revert then restores each place exactly. A

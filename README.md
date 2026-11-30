@@ -24,6 +24,7 @@ or revert.
 | `windows` | Hyprland look options: gaps, borders, rounding, opacity, blur, shadows | Hyprland |
 | `motion` | Hyprland animations and curves | Hyprland |
 | `bar`, `shell`, `wallpaper` | Noctalia bar, shell theme and wallpaper | Noctalia |
+| `dock`, `notification`, `osd`, `lockscreen` | Noctalia dock, notifications, on-screen display and lock screen: opacity, blur, borders | Noctalia |
 | `palette` | Colour palette, from Noctalia or Lacquer's own engine | ImageMagick for a palette from an image |
 | `toolkit` | GTK and Qt theme, icons | gsettings; qt6ct for Qt |
 | `cursor` | Cursor theme and size | |

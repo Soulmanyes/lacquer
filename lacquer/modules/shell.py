@@ -1,7 +1,9 @@
 """Noctalia shell look: corner radius, font, borders, shadows, animation speed,
 panel look and screen corners. Everything else under `shell` is behaviour.
 """
-from ..noctalia import ConfigModule
+from typing import ClassVar
+
+from ..noctalia import ConfigModule, tokens
 
 LOOK = {
 	"corner_radius_scale", "font_family", "app_icon_colorize", "show_close_buttons",
@@ -14,14 +16,18 @@ LOOK = {
 }
 
 
+
 class Shell(ConfigModule):
 	name = "shell"
 	title = "Shell"
 	order = 40
 	table = "shell"
+	choices: ClassVar[dict] = {"panel.transparency_mode": tokens("solid", "soft", "glass")}
+	hints: ClassVar[dict] = {"font_family": "family"}
 
 	def wanted(self, key):
 		return key in LOOK
+
 
 
 MODULE = Shell()

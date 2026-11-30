@@ -158,6 +158,7 @@ class Motion(Module):
 			if values["curve"] in PRESETS:
 				hypr.eval_lua(_curve_lua(values["curve"]))
 			hypr.eval_lua(_animation_lua(leaf, values))
+		self.check(changes)
 
 	def keep(self, section):
 		old = paths.read_text(MOTION_LUA)

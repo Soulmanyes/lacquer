@@ -56,6 +56,8 @@ BLUR_TABLE_VARIANTS = {"glass": ("frost", "drops", "prism", "heat_shimmer", "aur
 # dim_strength is only the dim of inactive windows (0.57.1 also starts a new
 # window's fade from it, which is not worth a row).
 NEEDS = {"decoration.dim_strength": {"decoration.dim_inactive": [True]}}
+# Pickers for text options (see values.Key.hint).
+HINTS = {"group.groupbar.font_family": "family"}
 
 HEADER = """\
 -- Written by Lacquer. Do not edit by hand: `lacquer keep`
@@ -151,7 +153,7 @@ class Windows(Module):
 					name=name, type=kind, default=_from_hypr(kind, d["default"]),
 					min=d.get("min"), max=d.get("max"),
 					choices={k: v for pair in d.get("map") or [] for k, v in pair.items()} or None,
-					description=d["description"],
+					description=d["description"], hint=HINTS.get(name, ""),
 				)
 		return self._schema
 
@@ -186,6 +188,7 @@ class Windows(Module):
 	def preview(self, changes):
 		if changes:
 			hypr.eval_lua(f"hl.config({lua.emit(self._nest(changes), pretty=False)})")
+			self.check(changes)
 
 	def keep(self, section):
 		old = paths.read_text(LACQUER_LUA)

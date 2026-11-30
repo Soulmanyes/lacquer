@@ -6,8 +6,9 @@ monitors that differ in the same `set` (they are written after `default`).
 """
 import os
 import re
+from typing import ClassVar
 
-from ..noctalia import ConfigModule, msg
+from ..noctalia import ROLE_CHOICES, ConfigModule, msg, tokens
 from ..values import Invalid, Key, LacquerError
 
 DRAWING = {"fill_mode", "fill_color", "edge_smoothness", "transition_duration"}
@@ -28,6 +29,12 @@ class Wallpaper(ConfigModule):
 	title = "Wallpaper"
 	order = 50
 	table = "wallpaper"
+	# An empty fill color means none.
+	choices: ClassVar[dict] = {
+		"fill_mode": tokens("crop", "fit", "stretch", "center", "repeat", "span"),
+		"fill_color": {"None": "", **ROLE_CHOICES},
+	}
+	hints: ClassVar[dict] = {"fill_color": "role"}
 
 	def wanted(self, key):
 		return key in DRAWING

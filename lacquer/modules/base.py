@@ -45,6 +45,14 @@ class Module:
 		"""Shows {key: value} live without saving."""
 		raise NotImplementedError
 
+	def check(self, changes):
+		"""Raises if the target did not take a value as given (it clamped or
+		dropped it). Run after a preview; core then reverts the whole preview."""
+		live = self.read(list(changes))
+		off = [f"{k}: asked {v!r}, got {live.get(k)!r}" for k, v in changes.items() if not values.same(live.get(k), v)]
+		if off:
+			raise values.LacquerError(f"{self.name} did not take the values as given (out of range?): " + "; ".join(off))
+
 	def keep(self, section):
 		"""Makes {key: value} (the whole section) the saved config.
 

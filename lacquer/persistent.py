@@ -8,7 +8,6 @@ A module fills in `read()` and `write()`; preview/keep/revert come from here.
 """
 from . import state
 from .modules.base import Module
-from .values import LacquerError, same
 
 
 class Persistent(Module):
@@ -33,12 +32,6 @@ class Persistent(Module):
 		self.write(changes)
 		self.check(changes)
 
-	def check(self, changes):
-		"""Raises if the target did not take a value as given (it clamped it)."""
-		live = self.read(list(changes))
-		off = [f"{k}: asked {v!r}, got {live.get(k)!r}" for k, v in changes.items() if not same(live.get(k), v)]
-		if off:
-			raise LacquerError(f"{self.name} did not take the values as given (out of range?): " + "; ".join(off))
 
 	def keep(self, section):
 		# The target already holds the values. Keys dropped from the section

@@ -111,15 +111,37 @@ class Palette(places.Placed):
 			return {}
 		return noctalia.scalars(noctalia.config_get("theme"), lambda key: "." not in key)
 
+	def _theme_choices(self):
+		"""{key: {shown name: stored value}} for Noctalia's theme keys with a
+		fixed list (Noctalia's src/config/config_types.h, src/theme/scheme.h,
+		src/theme/builtin_palettes.cpp). community_palette ids come from the
+		internet, so that one stays free text."""
+		return {
+			"mode": noctalia.tokens("dark", "light"),
+			"shell_mode": noctalia.tokens("follow", "dark", "light"),
+			"source": {"Built-in": "builtin", "Wallpaper": "wallpaper", "Community": "community", "Custom": "custom"},
+			"terminal_colors": noctalia.tokens("palette", "standard"),
+			"wallpaper_scheme": {
+				"M3 Tonal Spot": "m3-tonal-spot", "M3 Content": "m3-content", "M3 Fruit Salad": "m3-fruit-salad",
+				"M3 Rainbow": "m3-rainbow", "M3 Monochrome": "m3-monochrome", "Vibrant": "vibrant",
+				"Faithful": "faithful", "Soft": "soft", "Dysfunctional": "dysfunctional", "Muted": "muted",
+			},
+			"builtin": {n: n for n in (
+				"Ayu", "Catppuccin", "Dracula", "Eldritch", "Gruvbox", "Kanagawa", "Noctalia", "Nord", "Rosé Pine", "Tokyo-Night",
+			)},
+			"custom_palette": {n: n for n in noctaliapalette.names()},
+		}
+
 	def schema(self):
 		if self._schema is None:
 			keys = [
 				Key(name="engine", type="str", default="noctalia", choices={e: e for e in ENGINES}, description="who writes the colors: noctalia (Lacquer writes none) or lacquer (its own palette from a seed)"),
 				Key(name="seed", type="str", description='lacquer engine: "#rrggbb", "wallpaper" or an image file to take the main color from'),
-				Key(name="base", type="str", default="", description="lacquer engine: a Noctalia custom palette to start from (its colors win over the seed)"),
+				Key(name="base", type="str", default="", choices={"None": "", **{n: n for n in noctaliapalette.names()}}, description="lacquer engine: a Noctalia custom palette to start from (its colors win over the seed)"),
 			]
 			if noctalia.running():
-				keys += [Key(name=k, type=noctalia.TYPES[type(v)]) for k, v in self._theirs().items()]
+				listed = self._theme_choices()
+				keys += [Key(name=k, type=noctalia.TYPES[type(v)], choices=listed.get(k)) for k, v in self._theirs().items()]
 			else:
 				keys.append(Key(name="mode", type="str", default="dark", choices={m: m for m in MODES}, description="lacquer engine: dark or light"))
 			keys += [
@@ -137,6 +159,10 @@ class Palette(places.Placed):
 			raise Invalid(f"mode: pick one of {', '.join(MODES)}, got {value!r}")
 		if key == "seed":
 			return self._seed(value)
+		# Noctalia falls back without a word on an unknown scheme or palette.
+		strict = self._theme_choices() if noctalia.running() else {}
+		if key in strict and value not in strict[key].values():
+			raise Invalid(f"{key}: pick one of {', '.join(strict[key].values())}, got {value!r}")
 		if key == "base" and value and not os.path.isfile(noctaliapalette.path(value)):
 			raise Invalid(f"base: no Noctalia palette {value!r} (have: {', '.join(noctaliapalette.names()) or 'none'})")
 		if _is_color_key(key) and len(value) != 7:

@@ -235,6 +235,64 @@ class FontRow(Row):
 		self.button.set_font_desc(Pango.FontDescription.from_string(value or "Sans"))
 
 
+class FamilyRow(FontRow):
+	"""Hint "family": a font family only, no style."""
+
+	def build(self, title, text):
+		row = super().build(title, text)
+		self.button.set_level(Gtk.FontLevel.FAMILY)
+		return row
+
+	def _changed(self, *_):
+		desc = self.button.get_font_desc()
+		if desc is not None and desc.get_family():
+			self.changed(desc.get_family())
+
+
+class RoleRow(Row):
+	"""Hint "role": a color role from `choices`, or a color of your own
+	("#rrggbb") from the color button next to it."""
+
+	CUSTOM = "Custom color"
+
+	def build(self, title, text):
+		choices = self.spec["choices"]
+		self.names = [*choices, self.CUSTOM]
+		self.values = [*choices.values(), None]
+		self.model = Gtk.StringList.new(self.names)
+		row = Adw.ComboRow(title=title, subtitle=text, use_markup=False, model=self.model)
+		self.button = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=CENTER, visible=False)
+		self.button.connect("notify::rgba", self._picked)
+		row.add_suffix(self.button)
+		row.connect("notify::selected", self._changed)
+		return row
+
+	def _custom(self):
+		return self.widget.get_selected() == self.values.index(None)
+
+	def _changed(self, *_):
+		index = self.widget.get_selected()
+		self.button.set_visible(self._custom())
+		# "Custom color" only shows the button: nothing changes until a pick.
+		if not self._custom() and 0 <= index < len(self.values):
+			self.changed(self.values[index])
+
+	def _picked(self, *_):
+		if self._custom():
+			self.changed(labels.to_hex(self.button.get_rgba()))
+
+	def show(self, value):
+		if isinstance(value, str) and value.startswith("#"):
+			self.button.set_rgba(labels.to_rgba(value))
+			self.widget.set_selected(self.values.index(None))
+		else:
+			if value not in self.values:
+				self.values.insert(-1, value)
+				self.model.splice(len(self.values) - 2, 0, [str(value)])
+			self.widget.set_selected(self.values.index(value))
+		self.button.set_visible(self._custom())
+
+
 class ColorRow(Row):
 	def build(self, title, text):
 		self.button = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=True), valign=CENTER)
@@ -377,7 +435,7 @@ BY_TYPE = {
 	"bool": BoolRow, "int": NumberRow, "float": NumberRow, "str": TextRow,
 	"color": ColorRow, "gradient": GradientRow, "gaps": GapsRow, "vec2": Vec2Row,
 }
-BY_HINT = {"image": ImageRow, "font": FontRow}
+BY_HINT = {"image": ImageRow, "font": FontRow, "family": FamilyRow, "role": RoleRow}
 
 
 def make(key, spec, app, title=None):
