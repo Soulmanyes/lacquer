@@ -10,7 +10,7 @@ import os
 import shutil
 import time
 
-from . import __version__, lock, paths, state, tomlio, updater
+from . import __version__, lock, paths, state, tomlio, updater, wallcrop
 from .modules import discover
 from .values import Invalid, LacquerError, same
 
@@ -293,6 +293,23 @@ def set_values(pairs, keep_now=False, timeout=DEFAULT_TIMEOUT, drop_unchanged=Fa
 		module, rest = _split(key)
 		changes.setdefault(module.name, {})[rest] = _validate(module, rest, value)
 	return _preview(changes, False, keep_now, timeout, drop_unchanged)
+
+
+def crop_info(output):
+	"""What a crop of one monitor's wallpaper starts from: the original
+	image, its size, the monitor's size and the box shown now ([x, y, w, h])."""
+	path = get(f"wallpaper.monitors.{output}").get(f"wallpaper.monitors.{output}", {}).get("value")
+	return wallcrop.current(output, path)
+
+
+@lock.exclusive
+def crop(output, box=None, image=None, keep_now=False, timeout=DEFAULT_TIMEOUT):
+	"""Previews the part `box` ([x, y, w], height follows the monitor's
+	shape; default the middle) of `image` (default: the monitor's own
+	wallpaper, or the original it was cut from) as that monitor's wallpaper."""
+	image = image or crop_info(output)["source"]
+	path = wallcrop.make(image, output, box)
+	return set_values([(f"wallpaper.monitors.{output}", path)], keep_now, timeout)
 
 
 def apply(theme_name, keep_now=False, timeout=DEFAULT_TIMEOUT):

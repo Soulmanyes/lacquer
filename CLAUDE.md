@@ -55,6 +55,13 @@ Rules:
   a refused or clamped value reverts the whole preview with its message.
 - `wallpaper.default` puts the image on every monitor. To keep one monitor
   different, give its `wallpaper.monitors.<output>` in the same `set`.
+- Which part of an image a monitor shows: `lacquer crop <output> [--box X Y W]
+  [--image PATH]` (`--show` prints the current box). Noctalia only crops to
+  the middle, so `wallcrop.py` saves the part as its own file under
+  `~/.local/state/lacquer/crops/` (new name per cut, origin in `crops.json`)
+  and previews it as `wallpaper.monitors.<output>`. The GUI's Wallpaper page
+  has a "Crop…" button per monitor while `fill_mode` is `crop`
+  (`gui/pages/wallpaper.py`, dialog in `gui/cropdialog.py`).
 - A palette change runs Noctalia's templates (kitty, GTK, ...) and shows a
   Noctalia notification; that is normal.
 - Palette engine: `palette.engine` is `noctalia` (Noctalia makes the colors)

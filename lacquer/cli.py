@@ -38,6 +38,11 @@ def _parser():
 	add("get", "live values (with what is saved and what is a preview)").add_argument("prefix", nargs="?", default="")
 	add("schema", "keys with type, range and default").add_argument("prefix", nargs="?", default="")
 	add("set", "preview values: KEY VALUE [KEY VALUE ...]", (common, timed)).add_argument("pairs", nargs="+", metavar="KEY VALUE")
+	crop = add("crop", "preview part of an image as one monitor's wallpaper", (common, timed))
+	crop.add_argument("output", help="monitor name (eDP-1)")
+	crop.add_argument("--box", nargs=3, type=float, metavar=("X", "Y", "W"), help="left, top and width in image pixels; height follows the monitor (default: the middle)")
+	crop.add_argument("--image", help="image to crop (default: the monitor's wallpaper, or the original it was cut from)")
+	crop.add_argument("--show", action="store_true", help="print the image, sizes and current box; change nothing")
 	add("keep", "save the running preview")
 	add("revert", "drop the running preview").add_argument("--force", action="store_true", help="revert even with no preview on record")
 	add("unset", "stop keeping keys").add_argument("keys", nargs="+")
@@ -76,6 +81,10 @@ def _run(args):
 			raise LacquerError("set needs KEY VALUE pairs")
 		pairs = [(k, parse_cli(v)) for k, v in zip(args.pairs[::2], args.pairs[1::2])]
 		return core.set_values(pairs, args.keep, args.timeout)
+	if c == "crop":
+		if args.show:
+			return core.crop_info(args.output)
+		return core.crop(args.output, args.box, args.image, args.keep, args.timeout)
 	if c == "keep":
 		return core.keep()
 	if c == "revert":

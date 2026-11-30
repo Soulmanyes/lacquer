@@ -23,7 +23,7 @@ or revert.
 | --- | --- | --- |
 | `windows` | Hyprland look options: gaps, borders, rounding, opacity, blur, shadows | Hyprland |
 | `motion` | Hyprland animations and curves | Hyprland |
-| `bar`, `shell`, `wallpaper` | Noctalia bar, shell theme and wallpaper | Noctalia |
+| `bar`, `shell`, `wallpaper` | Noctalia bar, shell theme and wallpaper, with a crop per monitor | Noctalia; ImageMagick to crop |
 | `dock`, `notification`, `osd`, `lockscreen` | Noctalia dock, notifications, on-screen display and lock screen: opacity, blur, borders | Noctalia |
 | `palette` | Colour palette, from Noctalia or Lacquer's own engine | ImageMagick for a palette from an image |
 | `toolkit` | GTK and Qt theme, icons | gsettings; qt6ct for Qt |
@@ -83,6 +83,7 @@ lacquer gui windows.decoration.rounding       # open it at one setting
 lacquer schema windows                        # keys with type, range and default
 lacquer get windows                           # live values, what is saved, what is a preview
 lacquer set windows.decoration.rounding 12    # live preview, nothing saved
+lacquer crop eDP-1 --box 0 200 4000           # show part of the wallpaper on one monitor
 lacquer keep                                  # save the preview
 lacquer revert                                # drop it
 
@@ -93,6 +94,11 @@ lacquer doctor                                # check the setup, list overlaps w
 ```
 
 `lacquer unset KEY` stops keeping a key and hands it back to your other config files.
+
+Noctalia's crop always keeps the middle of an image. To show another part, use "Crop…" on the
+Wallpaper page (shown while the fill mode is crop) and drag a box shaped like that monitor, or
+`lacquer crop <monitor> --box X Y WIDTH` (`--show` prints the current box). Lacquer saves that part
+as its own image under `~/.local/state/lacquer/crops/` and previews it like any other change.
 
 ## Other tools that edit the same config
 

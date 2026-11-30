@@ -68,9 +68,22 @@ class Wallpaper(ConfigModule):
 		return list(dict.fromkeys(images + list(changes)))
 
 	def write(self, changes):
-		# `default` first: it overwrites the per-monitor images.
-		for key in sorted((k for k in changes if k not in DRAWING), key=lambda k: k != "default"):
-			msg("wallpaper-set", *key.split(".")[1:], changes[key])
+		images = {k: v for k, v in changes.items() if k not in DRAWING}
+		# An image already showing is not set again: setting `default` puts
+		# it on every monitor, and Noctalia can miss the per-monitor images
+		# that follow straight after (a revert then left the wrong picture up).
+		live = self.read(list(images)) if images else {}
+		if images.get("default") == live.get("default"):
+			images.pop("default", None)
+		# `default` first: it overwrites the per-monitor images, so then
+		# every monitor is set; otherwise only the ones that differ.
+		monitors = sorted(k for k in images if k != "default")
+		if "default" in images:
+			msg("wallpaper-set", images["default"])
+		else:
+			monitors = [k for k in monitors if images[k] != live.get(k)]
+		for key in monitors:
+			msg("wallpaper-set", *key.split(".")[1:], images[key])
 		super().write({k: v for k, v in changes.items() if k in DRAWING})
 
 
